@@ -4,10 +4,16 @@ import { API_KEY, LOCATION } from "./params";
 
 const options = { region: LOCATION, secrets: [API_KEY] };
 
+// 2nd gen events can omit lastSignInTime for users who haven't signed in; NaN would be sent as null.
+function unixSeconds(time?: string): number | undefined {
+  const ms = Date.parse(time ?? "");
+  return Number.isNaN(ms) ? undefined : Math.trunc(ms / 1000);
+}
+
 export const authOnCreate = onUserCreated(options, async (event) => {
   const user = event.data;
   const ctx = Context.get();
-  ctx.info("starting sync", {user: user});
+  ctx.info("starting sync", {uid: user.uid});
 
   const attributes = {
     email: user.email,
@@ -16,12 +22,12 @@ export const authOnCreate = onUserCreated(options, async (event) => {
     display_name: user.displayName,
     photo_url: user.photoURL,
     disabled: user.disabled,
-    created_at: Math.trunc(Date.parse(user.metadata.creationTime)/1000),
-    last_sign_in: Math.trunc(Date.parse(user.metadata.lastSignInTime)/1000),
+    created_at: unixSeconds(user.metadata.creationTime),
+    last_sign_in: unixSeconds(user.metadata.lastSignInTime),
   };
 
   try {
-    await ctx.identify(user.uid, attributes);
+    await ctx.client.identify(user.uid, attributes);
     ctx.info("created profile", {customer_id: user.uid, attributes: attributes});
   } catch (err) {
     ctx.error("error creating profile", Context.describeError(err));
@@ -31,10 +37,10 @@ export const authOnCreate = onUserCreated(options, async (event) => {
 export const authOnDelete = onUserDeleted(options, async (event) => {
   const user = event.data;
   const ctx = Context.get();
-  ctx.info("starting sync", {user: user});
+  ctx.info("starting sync", {uid: user.uid});
 
   try {
-    await ctx.destroy(user.uid);
+    await ctx.client.destroy(user.uid);
     ctx.info("deleted profile", {customer_id: user.uid});
   } catch (err) {
     ctx.error("error deleting profile", Context.describeError(err));

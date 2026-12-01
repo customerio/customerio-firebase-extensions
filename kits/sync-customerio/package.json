@@ -32,8 +32,7 @@
     "prepublishOnly": "npm run build && npm test"
   },
   "publishConfig": {
-    "access": "public",
-    "tag": "next"
+    "access": "public"
   },
   "dependencies": {
     "customerio-node": "^4.0.0",

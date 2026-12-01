@@ -49,6 +49,14 @@ describe("Auth Handler Tests", () => {
         });
     });
 
+    it("should omit last_sign_in when the user has never signed in", async () => {
+        const newUser = { ...user, metadata: { creationTime: user.metadata.creationTime } } as unknown as User;
+
+        await authOnCreate.run({ data: newUser } as AuthEvent<User>);
+
+        sinon.assert.calledWith(identifyStub, user.uid, sinon.match({ created_at: 574128000, last_sign_in: undefined }));
+    });
+
     it("should destroy user", async () => {
         await authOnDelete.run(event);
 

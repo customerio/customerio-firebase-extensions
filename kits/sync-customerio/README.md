@@ -53,5 +53,5 @@ The CLI prompts for any parameter it can't find in the kit instance's `.env` fil
 
 - The Authentication triggers use `onUserCreated` and `onUserDeleted` from `firebase-functions/v2/identity`, which Firebase marks as Preview.
 - Firebase doesn't fire `onUserDeleted` for batch deletes made with the Admin SDK's `deleteUsers()`. Delete users one at a time to remove them from Customer.io.
-- Firebase delivers events at least once. A repeated event sends the same identify or delete to Customer.io again, which leaves the profile in the same state.
+- Firebase delivers events at least once and not always in order. A repeated update or delete sends the same request to Customer.io again. A repeated create of a document without a `created_at` attribute moves `created_at` to the time of the retry, and a late event can apply an older version of a document until the next write.
 - Each function logs `initialized context` with the Customer.io region on cold start. If syncs fail with authorization errors, check that `REGION` matches your account.

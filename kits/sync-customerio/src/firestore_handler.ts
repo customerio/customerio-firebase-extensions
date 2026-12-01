@@ -40,7 +40,7 @@ export const firestoreOnWrite = onDocumentWritten({
       return;
     }
     try {
-      await ctx.destroy(prev.identifier.value);
+      await ctx.client.destroy(prev.identifier.value);
       ctx.info("deleted profile", {profile: prev});
     } catch (err) {
       ctx.error("error deleting profile", Context.describeError(err));
@@ -56,7 +56,7 @@ export const firestoreOnWrite = onDocumentWritten({
     });
     return;
   }
-  const next: UserRecord = result.value;
+  const next = result.value;
 
   ctx.info("checking for changes", {
     before: prev,
@@ -79,7 +79,7 @@ export const firestoreOnWrite = onDocumentWritten({
   }
 
   try {
-    await ctx.identify(next.identifier.value, attrChanges);
+    await ctx.client.identify(next.identifier.value, attrChanges);
     ctx.info("synced profile", {profile: {identifier: next.identifier, attributes: attrChanges}});
   } catch (err) {
     ctx.error("error syncing profile", Context.describeError(err));

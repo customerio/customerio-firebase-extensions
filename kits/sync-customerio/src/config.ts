@@ -4,13 +4,11 @@ import { API_KEY, REGION, SITE_ID, USERS_COLLECTION } from "./params";
 
 // Must only be called at runtime: secret params can't be read during deploy.
 export function loadConfig(): Config {
-  const eu = REGION.value() == "eu";
-
   return {
     site_id: SITE_ID.value(),
-    api_key: API_KEY.value(),
-    region: eu ? RegionEU : RegionUS,
-    region_name: eu ? "eu" : "us",
+    // defineSecret has no input validation, so a pasted key can carry a trailing newline.
+    api_key: API_KEY.value().trim(),
+    region: REGION.value() == "eu" ? RegionEU : RegionUS,
     collection: USERS_COLLECTION.value(),
   };
 };

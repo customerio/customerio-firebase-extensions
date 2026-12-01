@@ -1,15 +1,9 @@
 import type { Region } from "customerio-node";
 
-export interface Logger {
-  info(message: string, ...args: any[]): void;
-  error(message: string, ...args: any[]): void;
-};
-
 export type Config = {
   site_id: string;
   api_key: string;
   region: Region;
-  region_name: string;
 
   collection: string;
 };
