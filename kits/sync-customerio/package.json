@@ -24,7 +24,7 @@
     "CHANGELOG.md"
   ],
   "engines": {
-    "node": "22"
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsc -b",
@@ -35,8 +35,9 @@
     "access": "public"
   },
   "dependencies": {
-    "customerio-node": "^4.0.0",
-    "firebase-admin": "^14.2.0",
+    "customerio-node": "^4.0.0"
+  },
+  "peerDependencies": {
     "firebase-functions": "^7.4.0"
   },
   "devDependencies": {
@@ -45,6 +46,8 @@
     "@types/node": "^22.0.0",
     "@types/sinon": "^17.0.4",
     "chai": "^4.5.0",
+    "firebase-admin": "^14.2.0",
+    "firebase-functions": "^7.4.0",
     "mocha": "^10.8.2",
     "sinon": "^19.0.2",
     "ts-node": "^10.9.2",

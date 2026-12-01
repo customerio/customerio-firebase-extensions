@@ -13,6 +13,7 @@ The kit deploys three 2nd gen Cloud Functions into your own Firebase project:
 ## Requirements
 
 - Firebase CLI `15.32.0` or later
+- `firebase-functions` 7.4 or later in the functions codebase you install the kit into
 - Blaze (pay as you go) plan
 - A Customer.io workspace and its Track API credentials
 

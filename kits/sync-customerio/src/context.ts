@@ -1,31 +1,26 @@
 import { logger } from "firebase-functions";
 import { TrackClient } from "customerio-node";
-import { Config } from "./types";
 import { loadConfig } from "./config";
 import { REGION } from "./params";
 
 export class Context {
   private static instance: Context;
 
-  config: Config;
   client: TrackClient;
 
   private constructor() {
-    this.config = loadConfig();
-    this.client = new TrackClient(this.config.site_id, this.config.api_key, {region: this.config.region});
+    const config = loadConfig();
+    this.client = new TrackClient(config.site_id, config.api_key, {region: config.region});
 
     // Logged so a mismatched REGION is easy to spot when syncs start failing with auth errors.
     this.info("initialized context", {
       region: REGION.value(),
-      collection: this.config.collection,
+      collection: config.collection,
     });
   }
 
   static get(): Context {
-    if ( !Context.instance ) {
-      Context.instance = new Context();
-    }
-    return Context.instance;
+    return Context.instance ??= new Context();
   }
 
   info(message: string, ...args: any[]) {
