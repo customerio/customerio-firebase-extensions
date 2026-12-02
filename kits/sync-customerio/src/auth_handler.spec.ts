@@ -1,5 +1,6 @@
 import * as sinon from "sinon";
 import type { AuthEvent, User } from "firebase-functions/v2/identity";
+import { logger } from "firebase-functions";
 import { Context } from "./context";
 import { authOnCreate, authOnDelete } from "./auth_handler";
 
@@ -64,7 +65,7 @@ describe("Auth Handler Tests", () => {
     });
 
     it("should log the error message when Customer.io rejects the request", async () => {
-        const errorSpy = sandbox.spy(ctx, "error");
+        const errorSpy = sandbox.spy(logger, "error");
         identifyStub.rejects(Object.assign(new Error("unauthorized"), { statusCode: 401 }));
 
         await authOnCreate.run(event);

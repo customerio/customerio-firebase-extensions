@@ -1,12 +1,12 @@
 import type { DocumentSnapshot } from "firebase-functions/v2/firestore";
-import { Context } from "./context";
+import { logger } from "firebase-functions";
 import { ErrorDetail, Result, UserRecord } from "./types";
 
-export function buildUserRecord(ctx: Context, documentId: string, data: DocumentSnapshot): Result<UserRecord, ErrorDetail> {
+export function buildUserRecord(documentId: string, data: DocumentSnapshot): Result<UserRecord, ErrorDetail> {
   let identifiers = data.get("identifiers") || {};
   const attributes = data.get("attributes") || {};
 
-  ctx.info("building user record", {
+  logger.info("building user record", {
     data: data.data(),
     identifiers,
     attributes,

@@ -13,7 +13,7 @@ export class Context {
     this.client = new TrackClient(config.site_id, config.api_key, {region: config.region});
 
     // Logged so a mismatched REGION is easy to spot when syncs start failing with auth errors.
-    this.info("initialized context", {
+    logger.info("initialized context", {
       region: REGION.value(),
       collection: config.collection,
     });
@@ -21,14 +21,6 @@ export class Context {
 
   static get(): Context {
     return Context.instance ??= new Context();
-  }
-
-  info(message: string, ...args: any[]) {
-    logger.info(message, ...args);
-  }
-
-  error(message: string, ...args: any[]) {
-    logger.error(message, ...args);
   }
 
   // Error's message and stack aren't enumerable, so the structured logger would drop them.

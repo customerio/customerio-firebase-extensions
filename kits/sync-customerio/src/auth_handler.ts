@@ -1,4 +1,5 @@
 import { onUserCreated, onUserDeleted } from "firebase-functions/v2/identity";
+import { logger } from "firebase-functions";
 import { Context } from "./context";
 import { API_KEY, LOCATION } from "./params";
 
@@ -13,7 +14,7 @@ function unixSeconds(time?: string): number | undefined {
 export const authOnCreate = onUserCreated(options, async (event) => {
   const user = event.data;
   const ctx = Context.get();
-  ctx.info("starting sync", {uid: user.uid});
+  logger.info("starting sync", {uid: user.uid});
 
   const attributes = {
     email: user.email,
@@ -28,21 +29,21 @@ export const authOnCreate = onUserCreated(options, async (event) => {
 
   try {
     await ctx.client.identify(user.uid, attributes);
-    ctx.info("created profile", {customer_id: user.uid, attributes: attributes});
+    logger.info("created profile", {customer_id: user.uid, attributes});
   } catch (err) {
-    ctx.error("error creating profile", Context.describeError(err));
+    logger.error("error creating profile", Context.describeError(err));
   }
 });
 
 export const authOnDelete = onUserDeleted(options, async (event) => {
   const user = event.data;
   const ctx = Context.get();
-  ctx.info("starting sync", {uid: user.uid});
+  logger.info("starting sync", {uid: user.uid});
 
   try {
     await ctx.client.destroy(user.uid);
-    ctx.info("deleted profile", {customer_id: user.uid});
+    logger.info("deleted profile", {customer_id: user.uid});
   } catch (err) {
-    ctx.error("error deleting profile", Context.describeError(err));
+    logger.error("error deleting profile", Context.describeError(err));
   }
 });

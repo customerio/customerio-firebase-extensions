@@ -1,5 +1,6 @@
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { expr } from "firebase-functions/params";
+import { logger } from "firebase-functions";
 import { Context } from "./context";
 import { buildUserRecord } from "./utils";
 import { UserRecord } from "./types";
@@ -17,15 +18,15 @@ export const firestoreOnWrite = onDocumentWritten({
 
   const ctx = Context.get();
   const documentId: string = event.params.id;
-  ctx.info("starting sync", {document_id: documentId});
+  logger.info("starting sync", {document_id: documentId});
 
   // An invalid previous version only loses the removed-attribute diff; it must not block
   // a write that fixes the document.
   let prev: UserRecord | null = null;
   if ( change.before.exists ) {
-    const result = buildUserRecord(ctx, documentId, change.before);
+    const result = buildUserRecord(documentId, change.before);
     if ( result.error ) {
-      ctx.error("error building before user record", {
+      logger.error("error building before user record", {
         data: change.before.data(),
         error: result.error,
       });
@@ -36,21 +37,21 @@ export const firestoreOnWrite = onDocumentWritten({
 
   if ( !change.after.exists ) {
     if ( !prev ) {
-      ctx.error("skipping profile delete: no valid identifier on the deleted document", {document_id: documentId});
+      logger.error("skipping profile delete: no valid identifier on the deleted document", {document_id: documentId});
       return;
     }
     try {
       await ctx.client.destroy(prev.identifier.value);
-      ctx.info("deleted profile", {profile: prev});
+      logger.info("deleted profile", {profile: prev});
     } catch (err) {
-      ctx.error("error deleting profile", Context.describeError(err));
+      logger.error("error deleting profile", Context.describeError(err));
     }
     return;
   }
 
-  const result = buildUserRecord(ctx, documentId, change.after);
+  const result = buildUserRecord(documentId, change.after);
   if ( result.error ) {
-    ctx.error("error building after user record", {
+    logger.error("error building after user record", {
       data: change.after.data(),
       error: result.error,
     });
@@ -58,15 +59,15 @@ export const firestoreOnWrite = onDocumentWritten({
   }
   const next = result.value;
 
-  ctx.info("checking for changes", {
+  logger.info("checking for changes", {
     before: prev,
     after: next,
     is_new: !change.before.exists,
   });
 
   // Attributes removed from the document are cleared in Customer.io by sending them as "".
-  const attrChanges = next.attributes || {};
-  if ( prev?.attributes ) {
+  const attrChanges = next.attributes;
+  if ( prev ) {
     Object.keys(prev.attributes).forEach((key) => {
       if ( !attrChanges.hasOwnProperty(key) ) {
         attrChanges[key] = "";
@@ -80,8 +81,8 @@ export const firestoreOnWrite = onDocumentWritten({
 
   try {
     await ctx.client.identify(next.identifier.value, attrChanges);
-    ctx.info("synced profile", {profile: {identifier: next.identifier, attributes: attrChanges}});
+    logger.info("synced profile", {profile: {identifier: next.identifier, attributes: attrChanges}});
   } catch (err) {
-    ctx.error("error syncing profile", Context.describeError(err));
+    logger.error("error syncing profile", Context.describeError(err));
   }
 });
