@@ -5,10 +5,9 @@ import { API_KEY, LOCATION } from "./params";
 
 const options = { region: LOCATION, secrets: [API_KEY] };
 
-// 2nd gen events can omit lastSignInTime for users who haven't signed in; NaN would be sent as null.
+// 2nd gen events can omit lastSignInTime for users who haven't signed in.
 function unixSeconds(time?: string): number | undefined {
-  const ms = Date.parse(time ?? "");
-  return Number.isNaN(ms) ? undefined : Math.trunc(ms / 1000);
+  return time ? Math.trunc(Date.parse(time) / 1000) : undefined;
 }
 
 export const authOnCreate = onUserCreated(options, async (event) => {

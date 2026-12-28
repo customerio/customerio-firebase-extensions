@@ -20,14 +20,13 @@
   "types": "lib/index.d.ts",
   "files": [
     "lib",
-    "README.md",
     "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsc",
     "test": "mocha",
     "prepublishOnly": "npm run build && npm test"
   },

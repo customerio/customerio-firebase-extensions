@@ -8,7 +8,7 @@ import { fakeSnapshot } from "./testing";
 function writeEvent(before?: Record<string, any>, after?: Record<string, any>) {
     return {
         params: { id: "doc1" },
-        data: new Change(fakeSnapshot("doc1", before), fakeSnapshot("doc1", after)),
+        data: new Change(fakeSnapshot(before), fakeSnapshot(after)),
     } as any;
 }
 
@@ -47,6 +47,15 @@ describe("Firestore Handler Tests", () => {
             "attr2": "",
             "id": "doc1",
         });
+    });
+
+    it("should not clear the id when a doc switches from an email identifier to the doc id", async () => {
+        await firestoreOnWrite.run(writeEvent(
+            { identifiers: { email: "fake@customer.io" }, attributes: { "plan": "basic" } },
+            { attributes: { "plan": "premium" } },
+        ));
+
+        sinon.assert.calledWith(identifyStub, "doc1", { "plan": "premium" });
     });
 
     it("should identify by doc id and set created_at on doc create", async () => {

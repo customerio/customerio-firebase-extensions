@@ -66,22 +66,22 @@ export const firestoreOnWrite = onDocumentWritten({
   });
 
   // Attributes removed from the document are cleared in Customer.io by sending them as "".
-  const attrChanges = next.attributes;
+  // Customer.io rejects the whole request if that blanks the identifier it's addressed by.
   if ( prev ) {
     Object.keys(prev.attributes).forEach((key) => {
-      if ( !attrChanges.hasOwnProperty(key) ) {
-        attrChanges[key] = "";
+      if ( key !== next.identifier.type && !next.attributes.hasOwnProperty(key) ) {
+        next.attributes[key] = "";
       }
     });
   }
 
-  if ( !change.before.exists && !attrChanges.hasOwnProperty("created_at") ) {
-    attrChanges["created_at"] = Math.trunc(Date.now() / 1000);
+  if ( !change.before.exists && !next.attributes.hasOwnProperty("created_at") ) {
+    next.attributes["created_at"] = Math.trunc(Date.now() / 1000);
   }
 
   try {
-    await ctx.client.identify(next.identifier.value, attrChanges);
-    logger.info("synced profile", {profile: {identifier: next.identifier, attributes: attrChanges}});
+    await ctx.client.identify(next.identifier.value, next.attributes);
+    logger.info("synced profile", {profile: next});
   } catch (err) {
     logger.error("error syncing profile", Context.describeError(err));
   }
