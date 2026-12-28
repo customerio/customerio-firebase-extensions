@@ -27,4 +27,4 @@ export class Context {
   static describeError(err: unknown): { error: string, status?: number } {
     return { error: String(err), status: (err as { statusCode?: number }).statusCode };
   }
-};
+}

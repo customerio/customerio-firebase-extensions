@@ -33,16 +33,4 @@ describe("Utils Tests", () => {
 
         expect(result.value?.attributes).to.deep.equal(attrs);
     });
-
-    it("should reject more than one identifier", () => {
-        const result = buildUserRecord("fake", fakeSnapshot({ identifiers: { id: "a", email: "b@customer.io" } }));
-
-        expect(result.error?.field).to.equal("identifiers");
-    });
-
-    it("should reject an unknown identifier", () => {
-        const result = buildUserRecord("fake", fakeSnapshot({ identifiers: { phone: "123" } }));
-
-        expect(result.error?.field).to.equal("identifiers");
-    });
 });

@@ -67,11 +67,7 @@ describe("Firestore Handler Tests", () => {
     it("should identify by doc id and set created_at on doc create", async () => {
         await firestoreOnWrite.run(writeEvent(undefined, { attributes: { "plan": "basic" } }));
 
-        sinon.assert.calledOnce(identifyStub);
-        const [id, attrs] = identifyStub.firstCall.args;
-        expect(id).to.equal("doc1");
-        expect(attrs.plan).to.equal("basic");
-        expect(attrs.created_at).to.be.a("number");
+        sinon.assert.calledOnceWithExactly(identifyStub, "doc1", { "plan": "basic", "created_at": sinon.match.number });
     });
 
     it("should destroy on doc delete", async () => {

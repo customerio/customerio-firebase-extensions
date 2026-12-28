@@ -11,4 +11,4 @@ export function loadConfig(): Config {
     region: REGION.value() == "eu" ? RegionEU : RegionUS,
     collection: USERS_COLLECTION.value(),
   };
-};
+}
