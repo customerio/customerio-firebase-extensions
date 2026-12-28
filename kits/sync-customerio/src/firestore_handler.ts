@@ -1,12 +1,28 @@
-import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onDocumentWritten, type DocumentSnapshot } from "firebase-functions/v2/firestore";
 import { expr } from "firebase-functions/params";
 import { logger } from "firebase-functions";
 import { Context } from "./context";
 import { buildUserRecord } from "./utils";
 import { UserRecord } from "./types";
-import { API_KEY, LOCATION, USERS_COLLECTION } from "./params";
+import { API_KEY, LOCATION, UNCONFIGURED_COLLECTION, USERS_COLLECTION } from "./params";
+
+function readUserRecord(version: "before" | "after", documentId: string, snapshot: DocumentSnapshot): UserRecord | null {
+  if ( !snapshot.exists ) {
+    return null;
+  }
+  const result = buildUserRecord(documentId, snapshot);
+  if ( result.error ) {
+    logger.error(`error building ${version} user record`, {
+      data: snapshot.data(),
+      error: result.error,
+    });
+  }
+  return result.value;
+}
 
 export const firestoreOnWrite = onDocumentWritten({
+  // Deploying a Firestore trigger fails in projects that have no Firestore database.
+  omit: USERS_COLLECTION.equals(UNCONFIGURED_COLLECTION),
   document: expr`${USERS_COLLECTION}/{id}`,
   region: LOCATION,
   secrets: [API_KEY],
@@ -22,18 +38,7 @@ export const firestoreOnWrite = onDocumentWritten({
 
   // An invalid previous version only loses the removed-attribute diff; it must not block
   // a write that fixes the document.
-  let prev: UserRecord | null = null;
-  if ( change.before.exists ) {
-    const result = buildUserRecord(documentId, change.before);
-    if ( result.error ) {
-      logger.error("error building before user record", {
-        data: change.before.data(),
-        error: result.error,
-      });
-    } else {
-      prev = result.value;
-    }
-  }
+  const prev = readUserRecord("before", documentId, change.before);
 
   if ( !change.after.exists ) {
     if ( !prev ) {
@@ -49,15 +54,10 @@ export const firestoreOnWrite = onDocumentWritten({
     return;
   }
 
-  const result = buildUserRecord(documentId, change.after);
-  if ( result.error ) {
-    logger.error("error building after user record", {
-      data: change.after.data(),
-      error: result.error,
-    });
+  const next = readUserRecord("after", documentId, change.after);
+  if ( !next ) {
     return;
   }
-  const next = result.value;
 
   logger.info("checking for changes", {
     before: prev,

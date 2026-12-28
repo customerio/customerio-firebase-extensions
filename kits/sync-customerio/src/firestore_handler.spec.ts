@@ -34,6 +34,12 @@ describe("Firestore Handler Tests", () => {
         expect(pattern.toCEL()).to.equal("{{ params.USERS_COLLECTION }}/{id}");
     });
 
+    it("should not deploy while USERS_COLLECTION is unconfigured", () => {
+        const omit = (firestoreOnWrite as any).__endpoint.omit;
+
+        expect(omit.toCEL()).to.equal('{{ params.USERS_COLLECTION == "_unconfigured_" }}');
+    });
+
     it("should identify on doc update and clear removed attributes", async () => {
         const identifiers = { email: "fake@customer.io" };
 
