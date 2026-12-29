@@ -1,11 +1,28 @@
-import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onDocumentWritten, type DocumentSnapshot } from "firebase-functions/v2/firestore";
 import { expr } from "firebase-functions/params";
+import { logger } from "firebase-functions";
 import { Context } from "./context";
 import { buildUserRecord } from "./utils";
 import { UserRecord } from "./types";
-import { API_KEY, LOCATION, USERS_COLLECTION } from "./params";
+import { API_KEY, LOCATION, UNCONFIGURED_COLLECTION, USERS_COLLECTION } from "./params";
+
+function readUserRecord(version: "before" | "after", documentId: string, snapshot: DocumentSnapshot): UserRecord | null {
+  if ( !snapshot.exists ) {
+    return null;
+  }
+  const result = buildUserRecord(documentId, snapshot);
+  if ( result.error ) {
+    logger.error(`error building ${version} user record`, {
+      data: snapshot.data(),
+      error: result.error,
+    });
+  }
+  return result.value;
+}
 
 export const firestoreOnWrite = onDocumentWritten({
+  // Deploying a Firestore trigger fails in projects that have no Firestore database.
+  omit: USERS_COLLECTION.equals(UNCONFIGURED_COLLECTION),
   document: expr`${USERS_COLLECTION}/{id}`,
   region: LOCATION,
   secrets: [API_KEY],
@@ -17,71 +34,55 @@ export const firestoreOnWrite = onDocumentWritten({
 
   const ctx = Context.get();
   const documentId: string = event.params.id;
-  ctx.info("starting sync", {document_id: documentId});
+  logger.info("starting sync", {document_id: documentId});
 
   // An invalid previous version only loses the removed-attribute diff; it must not block
   // a write that fixes the document.
-  let prev: UserRecord | null = null;
-  if ( change.before.exists ) {
-    const result = buildUserRecord(ctx, documentId, change.before);
-    if ( result.error ) {
-      ctx.error("error building before user record", {
-        data: change.before.data(),
-        error: result.error,
-      });
-    } else {
-      prev = result.value;
-    }
-  }
+  const prev = readUserRecord("before", documentId, change.before);
 
   if ( !change.after.exists ) {
     if ( !prev ) {
-      ctx.error("skipping profile delete: no valid identifier on the deleted document", {document_id: documentId});
+      logger.error("skipping profile delete: no valid identifier on the deleted document", {document_id: documentId});
       return;
     }
     try {
-      await ctx.destroy(prev.identifier.value);
-      ctx.info("deleted profile", {profile: prev});
+      await ctx.client.destroy(prev.identifier.value);
+      logger.info("deleted profile", {profile: prev});
     } catch (err) {
-      ctx.error("error deleting profile", Context.describeError(err));
+      logger.error("error deleting profile", Context.describeError(err));
     }
     return;
   }
 
-  const result = buildUserRecord(ctx, documentId, change.after);
-  if ( result.error ) {
-    ctx.error("error building after user record", {
-      data: change.after.data(),
-      error: result.error,
-    });
+  const next = readUserRecord("after", documentId, change.after);
+  if ( !next ) {
     return;
   }
-  const next: UserRecord = result.value;
 
-  ctx.info("checking for changes", {
+  logger.info("checking for changes", {
     before: prev,
     after: next,
     is_new: !change.before.exists,
   });
 
   // Attributes removed from the document are cleared in Customer.io by sending them as "".
-  const attrChanges = next.attributes || {};
-  if ( prev?.attributes ) {
+  // Customer.io rejects the whole request if that blanks the identifier it's addressed by.
+  if ( prev ) {
     Object.keys(prev.attributes).forEach((key) => {
-      if ( !attrChanges.hasOwnProperty(key) ) {
-        attrChanges[key] = "";
+      if ( key !== next.identifier.type && !next.attributes.hasOwnProperty(key) ) {
+        next.attributes[key] = "";
       }
     });
   }
 
-  if ( !change.before.exists && !attrChanges.hasOwnProperty("created_at") ) {
-    attrChanges["created_at"] = Math.trunc(Date.now() / 1000);
+  if ( !change.before.exists && !next.attributes.hasOwnProperty("created_at") ) {
+    next.attributes["created_at"] = Math.trunc(Date.now() / 1000);
   }
 
   try {
-    await ctx.identify(next.identifier.value, attrChanges);
-    ctx.info("synced profile", {profile: {identifier: next.identifier, attributes: attrChanges}});
+    await ctx.client.identify(next.identifier.value, next.attributes);
+    logger.info("synced profile", {profile: next});
   } catch (err) {
-    ctx.error("error syncing profile", Context.describeError(err));
+    logger.error("error syncing profile", Context.describeError(err));
   }
 });

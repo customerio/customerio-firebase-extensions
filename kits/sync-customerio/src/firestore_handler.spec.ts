@@ -8,7 +8,7 @@ import { fakeSnapshot } from "./testing";
 function writeEvent(before?: Record<string, any>, after?: Record<string, any>) {
     return {
         params: { id: "doc1" },
-        data: new Change(fakeSnapshot("doc1", before), fakeSnapshot("doc1", after)),
+        data: new Change(fakeSnapshot(before), fakeSnapshot(after)),
     } as any;
 }
 
@@ -34,6 +34,12 @@ describe("Firestore Handler Tests", () => {
         expect(pattern.toCEL()).to.equal("{{ params.USERS_COLLECTION }}/{id}");
     });
 
+    it("should not deploy while USERS_COLLECTION is unconfigured", () => {
+        const omit = (firestoreOnWrite as any).__endpoint.omit;
+
+        expect(omit.toCEL()).to.equal('{{ params.USERS_COLLECTION == "_unconfigured_" }}');
+    });
+
     it("should identify on doc update and clear removed attributes", async () => {
         const identifiers = { email: "fake@customer.io" };
 
@@ -49,14 +55,19 @@ describe("Firestore Handler Tests", () => {
         });
     });
 
+    it("should not clear the id when a doc switches from an email identifier to the doc id", async () => {
+        await firestoreOnWrite.run(writeEvent(
+            { identifiers: { email: "fake@customer.io" }, attributes: { "plan": "basic" } },
+            { attributes: { "plan": "premium" } },
+        ));
+
+        sinon.assert.calledWith(identifyStub, "doc1", { "plan": "premium" });
+    });
+
     it("should identify by doc id and set created_at on doc create", async () => {
         await firestoreOnWrite.run(writeEvent(undefined, { attributes: { "plan": "basic" } }));
 
-        sinon.assert.calledOnce(identifyStub);
-        const [id, attrs] = identifyStub.firstCall.args;
-        expect(id).to.equal("doc1");
-        expect(attrs.plan).to.equal("basic");
-        expect(attrs.created_at).to.be.a("number");
+        sinon.assert.calledOnceWithExactly(identifyStub, "doc1", { "plan": "basic", "created_at": sinon.match.number });
     });
 
     it("should destroy on doc delete", async () => {

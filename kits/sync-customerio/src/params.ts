@@ -32,8 +32,17 @@ export const REGION = defineString("REGION", {
   input: select({ US: "us", EU: "eu" }),
 });
 
+export const UNCONFIGURED_COLLECTION = "_unconfigured_";
+
 export const USERS_COLLECTION = defineString("USERS_COLLECTION", {
   label: "Firestore collection of user records to sync",
-  description: "A collection path to monitor for changes. Setting to an unused collection name disables the sync.",
-  default: "_unconfigured_",
+  description: `A collection path to monitor for changes. Keep ${UNCONFIGURED_COLLECTION} to leave Firestore sync off.`,
+  default: UNCONFIGURED_COLLECTION,
+  // A path param skips firebase-functions' path normalization, so stray slashes would break the trigger.
+  input: {
+    text: {
+      validationRegex: "^[^/]+(/[^/]+/[^/]+)*$",
+      validationErrorMessage: "Must be a collection path with no leading, trailing or double slashes, like users or teams/acme/users.",
+    },
+  },
 });
