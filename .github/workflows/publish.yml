@@ -48,5 +48,4 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-      # Publishes to the `next` dist-tag (publishConfig); promote with `npm dist-tag add` after verifying.
       - run: npm publish --provenance --access public
